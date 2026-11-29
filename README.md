@@ -21,7 +21,7 @@ Add this to any GitHub Actions workflow:
 
 ```yaml
 - name: Muninn Security Scan
-  uses: skaldlab/muninn@v0.5.0
+  uses: skaldlab/muninn@v0.5.1
   with:
     token: ${{ secrets.GITHUB_TOKEN }}
     fail-on: high
@@ -34,7 +34,7 @@ Muninn runs the enabled scanners, posts a summary comment on your pull request, 
 On Bitbucket Cloud, use the same image as a `docker://` pipe (see [`examples/bitbucket-pipelines.yml`](examples/bitbucket-pipelines.yml)):
 
 ```yaml
-- pipe: docker://ghcr.io/skaldlab/muninn:0.5.0
+- pipe: docker://ghcr.io/skaldlab/muninn:0.5.1
   variables:
     FAIL_ON: high
     OUTPUT_FORMATS: sarif,json,comment
@@ -238,7 +238,7 @@ The official image bundles Muninn and all scanner binaries:
 docker run --rm \
   -v "$(pwd):/github/workspace" \
   -w /github/workspace \
-  ghcr.io/skaldlab/muninn:0.5.0 \
+  ghcr.io/skaldlab/muninn:0.5.1 \
   --target . \
   --output json,sarif \
   --fail-on high
@@ -249,7 +249,7 @@ docker run --rm \
 Download a release binary from [GitHub Releases](https://github.com/skaldlab/muninn/releases) or install with Go:
 
 ```bash
-go install github.com/skaldlab/muninn@v0.5.0
+go install github.com/skaldlab/muninn@v0.5.1
 ```
 
 Scanner binaries (`gitleaks`, `semgrep`, `checkov`, and the rest) must be on `PATH`. The Docker image includes everything pre-installed.
@@ -264,7 +264,7 @@ Verify the container image:
 cosign verify \
   --certificate-identity-regexp '^https://github.com/skaldlab/muninn/\.github/workflows/release\.yml@' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
-  ghcr.io/skaldlab/muninn:0.5.0
+  ghcr.io/skaldlab/muninn:0.5.1
 ```
 
 Verify release binaries via the signed checksums file (download `checksums.txt` and the Sigstore bundle `checksums.txt.sigstore.json` from the release):
@@ -283,9 +283,9 @@ shasum -a 256 -c checksums.txt
 Inspect the image's SBOM and SLSA provenance attestations (attached by BuildKit):
 
 ```bash
-docker buildx imagetools inspect ghcr.io/skaldlab/muninn:0.5.0 \
+docker buildx imagetools inspect ghcr.io/skaldlab/muninn:0.5.1 \
   --format '{{ json .SBOM }}'
-docker buildx imagetools inspect ghcr.io/skaldlab/muninn:0.5.0 \
+docker buildx imagetools inspect ghcr.io/skaldlab/muninn:0.5.1 \
   --format '{{ json .Provenance }}'
 ```
 
