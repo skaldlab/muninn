@@ -1225,9 +1225,8 @@ six==1.17.0 \
     --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274 \
     --hash=sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81
     # via python-dateutil
-skillspector==2.13.7 \
-    --hash=sha256:4d35bbf35e57ca105bd52b42cbad40051862889d54bf4f84dbc308bd289910c3 \
-    --hash=sha256:e2356aa11f0d484f789543f25da6208fe2408641c8b16e7b59bc6600c5c39ffb
+skillspector @ https://github.com/NVIDIA/skillspector/archive/c323ad4c43e3c8f2de051572cc25b2711d11e648.tar.gz \
+    --hash=sha256:ba6db55083e904cd7d44d8b060977eedca5c6463bdb4b0d68681c10a367f5c7d
     # via -r requirements-skillspector.in
 sniffio==1.3.1 \
     --hash=sha256:2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2 \

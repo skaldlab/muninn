@@ -4,6 +4,11 @@
 
 ### Changed
 
+- SkillSpector Docker install now comes from a hash-locked GitHub source
+  archive (commit `c323ad4…`, release v2.13.7) instead of PyPI
+  `skillspector==2.13.7`, avoiding Dependabot/OSV malware alerts on the
+  typosquatted PyPI namespace.
+
 ## [0.5.0] - 2026-11-27
 
 ### Added

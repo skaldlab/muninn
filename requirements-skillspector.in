@@ -3,5 +3,8 @@
 # (Muninn's main image is Python 3.14) and brings a LangChain/YARA stack that
 # would conflict with semgrep/checkov. The Docker image installs this into its
 # own Python 3.13 venv.
+#
+# Install from NVIDIA source archives, not PyPI: the skillspector PyPI namespace
+# has typosquat releases (MAL-2026-6561). Pin v2.13.7 at commit c323ad4….
 # Compile: make skillspector-lock
-skillspector==2.13.7
+skillspector @ https://github.com/NVIDIA/skillspector/archive/c323ad4c43e3c8f2de051572cc25b2711d11e648.tar.gz

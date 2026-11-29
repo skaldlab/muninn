@@ -26,6 +26,17 @@ a fix within 7 days for critical issues.
 | 0.2.x   | ✅ |
 | 0.1.x   | ✅ |
 
+## SkillSpector supply chain
+
+Muninn’s **skillspector** scanner is the upstream
+[NVIDIA SkillSpector](https://github.com/NVIDIA/skillspector) project. We
+install it from **hash-locked GitHub source archives** in
+`requirements-skillspector.in` (not the PyPI `skillspector` package name). The
+PyPI namespace has typosquat releases flagged as malware
+([MAL-2026-6561](https://github.com/advisories/GHSA-pjqr-2qfv-2m5c)); Muninn
+does not depend on those wheels. Transitive Python dependencies and the
+SkillSpector sdist tarball are hash-locked in `requirements-skillspector.txt`.
+
 ## Scope
 
 Muninn is a security scanner — we take vulnerabilities in our
