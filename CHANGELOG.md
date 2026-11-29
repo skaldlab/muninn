@@ -4,6 +4,10 @@
 
 ### Changed
 
+- SkillSpector Docker install now comes from `github.com/NVIDIA/skillspector`
+  git tag `v2.13.7` instead of PyPI `skillspector==2.13.7`, avoiding
+  Dependabot/OSV malware alerts on the typosquatted PyPI namespace.
+
 ## [0.5.0] - 2026-11-27
 
 ### Added

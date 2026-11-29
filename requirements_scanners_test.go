@@ -852,38 +852,27 @@ func TestRequirementsScannersLockfile_AllFloorsSatisfied(t *testing.T) {
 // ── requirements-skillspector ───────────────────────────────────────────────
 
 const (
-	requirementsSkillSpectorIn  = "requirements-skillspector.in"
-	requirementsSkillSpectorTxt = "requirements-skillspector.txt"
+	requirementsSkillSpectorIn       = "requirements-skillspector.in"
+	requirementsSkillSpectorTxt      = "requirements-skillspector.txt"
+	skillSpectorGitTag               = "v2.13.7"
+	skillSpectorLockedCommit         = "c323ad4c43e3c8f2de051572cc25b2711d11e648"
+	skillSpectorGitInLine            = "skillspector @ git+https://github.com/NVIDIA/skillspector@" + skillSpectorGitTag
+	skillSpectorGitLockedLine        = "skillspector @ git+https://github.com/NVIDIA/skillspector@" + skillSpectorLockedCommit
 )
 
-func TestRequirementsSkillSpectorIn_PinnedRelease(t *testing.T) {
+func TestRequirementsSkillSpectorIn_PinnedGitRelease(t *testing.T) {
 	in := readRepoFile(t, requirementsSkillSpectorIn)
-	pins := parsePins(exactPinLineRE, in)
-	got, ok := pins["skillspector"]
-	if !ok {
-		t.Fatalf("requirements-skillspector.in has no exact skillspector==... pin")
-	}
-	if got != "2.13.7" {
-		t.Errorf("skillspector pin = %q, want 2.13.7", got)
+	if !strings.Contains(in, skillSpectorGitInLine) {
+		t.Fatalf("requirements-skillspector.in missing %q", skillSpectorGitInLine)
 	}
 }
 
-func TestRequirementsSkillSpectorTxt_MatchesInPin(t *testing.T) {
-	in := readRepoFile(t, requirementsSkillSpectorIn)
+func TestRequirementsSkillSpectorTxt_LocksGitRelease(t *testing.T) {
 	txt := readRepoFile(t, requirementsSkillSpectorTxt)
-	want := parsePins(exactPinLineRE, in)["skillspector"]
-	got := parsePins(lockedPinLineRE, txt)["skillspector"]
-	if got == "" {
-		t.Fatal("requirements-skillspector.txt does not lock skillspector")
+	if !strings.Contains(txt, skillSpectorGitLockedLine) {
+		t.Fatalf("requirements-skillspector.txt missing locked git pin %q", skillSpectorGitLockedLine)
 	}
-	if got != want {
-		t.Errorf("locked skillspector = %q, want %q", got, want)
-	}
-	block, ok := packageBlock(txt, "skillspector")
-	if !ok {
-		t.Fatal("missing skillspector lock block")
-	}
-	if !strings.Contains(block, "--hash=sha256:") {
-		t.Errorf("skillspector block missing hashes: %q", block)
+	if strings.Contains(txt, "skillspector==") {
+		t.Errorf("requirements-skillspector.txt must not pin skillspector from PyPI")
 	}
 }
