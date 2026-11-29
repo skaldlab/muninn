@@ -852,12 +852,12 @@ func TestRequirementsScannersLockfile_AllFloorsSatisfied(t *testing.T) {
 // ── requirements-skillspector ───────────────────────────────────────────────
 
 const (
-	requirementsSkillSpectorIn       = "requirements-skillspector.in"
-	requirementsSkillSpectorTxt      = "requirements-skillspector.txt"
-	skillSpectorGitTag               = "v2.13.7"
-	skillSpectorLockedCommit         = "c323ad4c43e3c8f2de051572cc25b2711d11e648"
-	skillSpectorGitInLine            = "skillspector @ git+https://github.com/NVIDIA/skillspector@" + skillSpectorGitTag
-	skillSpectorGitLockedLine        = "skillspector @ git+https://github.com/NVIDIA/skillspector@" + skillSpectorLockedCommit
+	requirementsSkillSpectorIn  = "requirements-skillspector.in"
+	requirementsSkillSpectorTxt = "requirements-skillspector.txt"
+	skillSpectorGitTag          = "v2.13.7"
+	skillSpectorLockedCommit    = "c323ad4c43e3c8f2de051572cc25b2711d11e648"
+	skillSpectorGitInLine       = "skillspector @ git+https://github.com/NVIDIA/skillspector@" + skillSpectorGitTag
+	skillSpectorGitLockedLine   = "skillspector @ git+https://github.com/NVIDIA/skillspector@" + skillSpectorLockedCommit
 )
 
 func TestRequirementsSkillSpectorIn_PinnedGitRelease(t *testing.T) {
