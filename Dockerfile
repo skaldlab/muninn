@@ -123,7 +123,7 @@ rm /tmp/trivy.tgz
 EOF
 
 # ── skillspector: isolated Python 3.13 venv (yara-python has no 3.14 wheels) ─
-# SkillSpector is installed from github.com/NVIDIA/skillspector git tags (see
+# SkillSpector is installed from a hash-locked GitHub source archive (see
 # requirements-skillspector.in), not PyPI, to avoid MAL typosquats on the name.
 # python -m venv --copies is required: a symlink venv's bin/python points at
 # /usr/local/bin/python3.13, and after COPY into the 3.14 final image Python

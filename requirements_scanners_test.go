@@ -852,27 +852,32 @@ func TestRequirementsScannersLockfile_AllFloorsSatisfied(t *testing.T) {
 // ── requirements-skillspector ───────────────────────────────────────────────
 
 const (
-	requirementsSkillSpectorIn  = "requirements-skillspector.in"
-	requirementsSkillSpectorTxt = "requirements-skillspector.txt"
-	skillSpectorGitTag          = "v2.13.7"
-	skillSpectorLockedCommit    = "c323ad4c43e3c8f2de051572cc25b2711d11e648"
-	skillSpectorGitInLine       = "skillspector @ git+https://github.com/NVIDIA/skillspector@" + skillSpectorGitTag
-	skillSpectorGitLockedLine   = "skillspector @ git+https://github.com/NVIDIA/skillspector@" + skillSpectorLockedCommit
+	requirementsSkillSpectorIn      = "requirements-skillspector.in"
+	requirementsSkillSpectorTxt     = "requirements-skillspector.txt"
+	skillSpectorCommit              = "c323ad4c43e3c8f2de051572cc25b2711d11e648"
+	skillSpectorSourceArchiveInLine = "skillspector @ https://github.com/NVIDIA/skillspector/archive/" + skillSpectorCommit + ".tar.gz"
+	skillSpectorSourceArchiveHash   = "sha256:ba6db55083e904cd7d44d8b060977eedca5c6463bdb4b0d68681c10a367f5c7d"
 )
 
-func TestRequirementsSkillSpectorIn_PinnedGitRelease(t *testing.T) {
+func TestRequirementsSkillSpectorIn_PinnedSourceArchive(t *testing.T) {
 	in := readRepoFile(t, requirementsSkillSpectorIn)
-	if !strings.Contains(in, skillSpectorGitInLine) {
-		t.Fatalf("requirements-skillspector.in missing %q", skillSpectorGitInLine)
+	if !strings.Contains(in, skillSpectorSourceArchiveInLine) {
+		t.Fatalf("requirements-skillspector.in missing %q", skillSpectorSourceArchiveInLine)
 	}
 }
 
-func TestRequirementsSkillSpectorTxt_LocksGitRelease(t *testing.T) {
+func TestRequirementsSkillSpectorTxt_LocksSourceArchive(t *testing.T) {
 	txt := readRepoFile(t, requirementsSkillSpectorTxt)
-	if !strings.Contains(txt, skillSpectorGitLockedLine) {
-		t.Fatalf("requirements-skillspector.txt missing locked git pin %q", skillSpectorGitLockedLine)
+	if !strings.Contains(txt, skillSpectorSourceArchiveInLine) {
+		t.Fatalf("requirements-skillspector.txt missing source archive URL for commit %s", skillSpectorCommit)
+	}
+	if !strings.Contains(txt, "--hash="+skillSpectorSourceArchiveHash) {
+		t.Fatalf("requirements-skillspector.txt missing archive hash %s", skillSpectorSourceArchiveHash)
 	}
 	if strings.Contains(txt, "skillspector==") {
 		t.Errorf("requirements-skillspector.txt must not pin skillspector from PyPI")
+	}
+	if strings.Contains(txt, "git+https://github.com/NVIDIA/skillspector") {
+		t.Errorf("requirements-skillspector.txt must use hash-checked source archive, not git+")
 	}
 }
