@@ -139,7 +139,7 @@ RUN pip install --no-cache-dir uv && \
     /opt/skillspector/bin/skillspector --version
 
 # ── builder: compile Muninn (static, runs on any libc) ───────────────────────
-FROM golang:1.27.3-alpine AS builder
+FROM golang:1.27.4-alpine AS builder
 ARG VERSION=dev
 WORKDIR /src
 COPY go.mod ./
