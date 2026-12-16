@@ -39,3 +39,30 @@ suppressions:
       by GitHub Actions and actionlint 1.7.12. Workspace-relative ./ with
       checkout is the compatible self-scan form until root $/ is supported.
     expires: ""
+
+  # Transitive orjson via semgrep / skillspector. Latest PyPI (3.13.0) is still
+  # last_affected for these advisories; suppress until a patched release exists.
+  - tool: osv-scanner
+    rule-id: PYSEC-2026-4403
+    reason: >
+      orjson hash-collision in loads(); no fixed PyPI release beyond 3.13.0 yet
+      (transitive via semgrep).
+    expires: ""
+  - tool: osv-scanner
+    rule-id: PYSEC-2026-4404
+    reason: >
+      orjson heap overflow in dumps(); no fixed PyPI release beyond 3.13.0 yet
+      (transitive via skillspector).
+    expires: ""
+  - tool: osv-scanner
+    rule-id: PYSEC-2026-4405
+    reason: >
+      orjson use-after-free in loads(); no fixed PyPI release beyond 3.13.0 yet
+      (transitive via semgrep).
+    expires: ""
+  - tool: osv-scanner
+    rule-id: PYSEC-2026-4406
+    reason: >
+      orjson heap overflow closing nested arrays; no fixed PyPI release beyond
+      3.13.0 yet (transitive via semgrep).
+    expires: ""

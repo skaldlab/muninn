@@ -14,13 +14,17 @@ type prCommentPoster interface {
 
 // selectPRCommentPoster picks the CI provider for PR comments.
 // GitHub wins when GITHUB_EVENT_NAME=pull_request; otherwise Bitbucket when
-// BITBUCKET_PR_ID is set. Returns nil when neither applies.
+// BITBUCKET_PR_ID is set; otherwise GitLab when CI_MERGE_REQUEST_IID is set.
+// Returns nil when none apply.
 func selectPRCommentPoster(client *http.Client) prCommentPoster {
 	if os.Getenv("GITHUB_EVENT_NAME") == "pull_request" {
 		return &githubPRCommentPoster{client: client}
 	}
 	if os.Getenv("BITBUCKET_PR_ID") != "" {
 		return &bitbucketPRCommentPoster{client: client}
+	}
+	if os.Getenv("CI_MERGE_REQUEST_IID") != "" {
+		return &gitlabPRCommentPoster{client: client}
 	}
 	return nil
 }

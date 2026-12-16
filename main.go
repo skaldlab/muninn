@@ -75,6 +75,9 @@ func run() int {
 	if isBitbucketCI() {
 		config.ApplyBitbucketScannerDefaults(cfg)
 	}
+	if isGitLabCI() {
+		config.ApplyGitLabScannerDefaults(cfg)
+	}
 
 	if *failOn != "" {
 		cfg.FailOn = *failOn

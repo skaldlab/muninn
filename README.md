@@ -7,7 +7,7 @@
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Go Version](https://img.shields.io/badge/Go-1.27.1-blue?logo=go)](https://go.dev/)
 
-**Muninn** is an all-in-one open-source security scanner for GitHub Actions, Bitbucket Cloud Pipelines, and self-hosted CI, built by [Skald Lab](https://skaldlab.dev).
+**Muninn** is an all-in-one open-source security scanner for GitHub Actions, Bitbucket Cloud Pipelines, GitLab CI, and self-hosted CI, built by [Skald Lab](https://skaldlab.dev).
 
 Named after Odin's raven of Memory from Norse mythology, Muninn remembers every vulnerability it has ever seen — and reports them all back in one unified format.
 
@@ -21,7 +21,7 @@ Add this to any GitHub Actions workflow:
 
 ```yaml
 - name: Muninn Security Scan
-  uses: skaldlab/muninn@v0.5.1
+  uses: skaldlab/muninn@v0.6.0
   with:
     token: ${{ secrets.GITHUB_TOKEN }}
     fail-on: high
@@ -34,7 +34,7 @@ Muninn runs the enabled scanners, posts a summary comment on your pull request, 
 On Bitbucket Cloud, use the same image as a `docker://` pipe (see [`examples/bitbucket-pipelines.yml`](examples/bitbucket-pipelines.yml)):
 
 ```yaml
-- pipe: docker://ghcr.io/skaldlab/muninn:0.5.1
+- pipe: docker://ghcr.io/skaldlab/muninn:0.6.0
   variables:
     FAIL_ON: high
     OUTPUT_FORMATS: sarif,json,comment
@@ -45,7 +45,30 @@ Create a [Repository Access Token](https://support.atlassian.com/bitbucket-cloud
 
 On pull requests Muninn upserts a summary comment and uploads a [Code Insights](https://support.atlassian.com/bitbucket-cloud/docs/code-insights/) report (Bitbucket’s counterpart to GitHub’s SARIF Security tab). PR comments and Insights require a pull-request pipeline so `BITBUCKET_PR_ID` / `BITBUCKET_COMMIT` are set — branch-only pipelines skip those integrations.
 
-GitHub Actions–oriented scanners (`zizmor`, `actionlint`, `poutine`) default to off on Bitbucket unless you set `enabled: true` for them in `muninn.yml`. **pipeline-check** (Bitbucket Pipelines YAML posture) defaults to on in Bitbucket CI and off elsewhere; set `enabled: false` to disable.
+GitHub Actions–oriented scanners (`zizmor`, `actionlint`, `poutine`) default to off on Bitbucket unless you set `enabled: true` for them in `muninn.yml`. **pipeline-check** (Bitbucket Pipelines YAML posture, `BB-*` rules) defaults to on in Bitbucket CI and off elsewhere; set `enabled: false` to disable.
+
+### GitLab CI
+
+On GitLab, run the same image in a job (see [`examples/.gitlab-ci.yml`](examples/.gitlab-ci.yml)):
+
+```yaml
+muninn:
+  image: ghcr.io/skaldlab/muninn:0.6.0
+  variables:
+    FAIL_ON: high
+    OUTPUT_FORMATS: sarif,json,comment
+  script:
+    - muninn --target "$CI_PROJECT_DIR"
+  artifacts:
+    when: always
+    paths:
+      - muninn.sarif
+      - muninn.json
+```
+
+On merge-request pipelines Muninn upserts a summary note via the Notes API. Prefer a [project access token](https://docs.gitlab.com/ee/user/project/settings/project_access_tokens.html) with `api` scope as `GITLAB_TOKEN` when `CI_JOB_TOKEN` cannot post notes; branch-only pipelines skip commenting (`CI_MERGE_REQUEST_IID` is unset).
+
+GitHub Actions–oriented scanners (`zizmor`, `actionlint`, `poutine`) default to off on GitLab unless you set `enabled: true` for them in `muninn.yml`. **pipeline-check** (GitLab CI YAML posture, `GL-*` rules) defaults to on in GitLab CI and off elsewhere; set `enabled: false` to disable.
 
 ---
 
@@ -57,7 +80,7 @@ GitHub Actions–oriented scanners (`zizmor`, `actionlint`, `poutine`) default t
 | **zizmor** | CI/CD pipeline misconfigurations and injection risks | [woodruffw/zizmor](https://github.com/woodruffw/zizmor) |
 | **actionlint** | GitHub Actions syntax errors and security anti-patterns | [rhysd/actionlint](https://github.com/rhysd/actionlint) |
 | **poutine** | Supply chain risks in CI/CD (unpinned actions, risky patterns) | [boostsecurityio/poutine](https://github.com/boostsecurityio/poutine) |
-| **pipeline-check** | Bitbucket Pipelines YAML security posture (`BB-*` rules) | [dmartinochoa/pipeline-check](https://github.com/dmartinochoa/pipeline-check) |
+| **pipeline-check** | Bitbucket (`BB-*`) and GitLab CI (`GL-*`) pipeline YAML posture | [dmartinochoa/pipeline-check](https://github.com/dmartinochoa/pipeline-check) |
 | **semgrep** | Application SAST (injection, insecure patterns, secrets in code) | [semgrep.dev](https://semgrep.dev) |
 | **osv-scanner** | Known CVEs in dependencies (Go, npm, pip, and more) | [google/osv-scanner](https://github.com/google/osv-scanner) |
 | **trivy** | Container image and filesystem vulnerabilities | [aquasecurity/trivy](https://github.com/aquasecurity/trivy) |
@@ -238,7 +261,7 @@ The official image bundles Muninn and all scanner binaries:
 docker run --rm \
   -v "$(pwd):/github/workspace" \
   -w /github/workspace \
-  ghcr.io/skaldlab/muninn:0.5.1 \
+  ghcr.io/skaldlab/muninn:0.6.0 \
   --target . \
   --output json,sarif \
   --fail-on high
@@ -249,7 +272,7 @@ docker run --rm \
 Download a release binary from [GitHub Releases](https://github.com/skaldlab/muninn/releases) or install with Go:
 
 ```bash
-go install github.com/skaldlab/muninn@v0.5.1
+go install github.com/skaldlab/muninn@v0.6.0
 ```
 
 Scanner binaries (`gitleaks`, `semgrep`, `checkov`, and the rest) must be on `PATH`. The Docker image includes everything pre-installed.
@@ -264,7 +287,7 @@ Verify the container image:
 cosign verify \
   --certificate-identity-regexp '^https://github.com/skaldlab/muninn/\.github/workflows/release\.yml@' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
-  ghcr.io/skaldlab/muninn:0.5.1
+  ghcr.io/skaldlab/muninn:0.6.0
 ```
 
 Verify release binaries via the signed checksums file (download `checksums.txt` and the Sigstore bundle `checksums.txt.sigstore.json` from the release):
@@ -283,9 +306,9 @@ shasum -a 256 -c checksums.txt
 Inspect the image's SBOM and SLSA provenance attestations (attached by BuildKit):
 
 ```bash
-docker buildx imagetools inspect ghcr.io/skaldlab/muninn:0.5.1 \
+docker buildx imagetools inspect ghcr.io/skaldlab/muninn:0.6.0 \
   --format '{{ json .SBOM }}'
-docker buildx imagetools inspect ghcr.io/skaldlab/muninn:0.5.1 \
+docker buildx imagetools inspect ghcr.io/skaldlab/muninn:0.6.0 \
   --format '{{ json .Provenance }}'
 ```
 
