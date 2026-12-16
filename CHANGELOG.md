@@ -22,6 +22,9 @@
 - checkov remains pinned at `3.2.531`: `3.2.532+` and `3.3.x`/`3.4.x`
   reintroduce transitive `ecdsa` (`>=0.19.0,<1.0.0`), currently affected by
   `PYSEC-2026-1325` / `CVE-2024-23342` with no fixed release yet.
+- Suppress transitive `orjson` advisories `PYSEC-2026-4403`–`4406` in
+  `muninn.yml` until a PyPI release newer than `3.13.0` lands (pulled in by
+  semgrep / skillspector).
 
 ## [0.5.1] - 2026-11-29
 
