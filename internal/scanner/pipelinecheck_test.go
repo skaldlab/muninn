@@ -60,6 +60,14 @@ func writePipelineCheckStub(t *testing.T, target string) {
 	}
 }
 
+func writeGitLabPipelineStub(t *testing.T, target string) {
+	t.Helper()
+	path := filepath.Join(target, ".gitlab-ci.yml")
+	if err := os.WriteFile(path, []byte("stages: [test]\ntest:\n  script: [echo hi]\n"), 0644); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+}
+
 func TestPipelineCheckName(t *testing.T) {
 	p := NewPipelineCheck()
 	if p.Name() != "pipeline-check" {
@@ -132,7 +140,54 @@ func TestPipelineCheckRun_NoPipelineFile(t *testing.T) {
 		t.Fatalf("Run() = %v", err)
 	}
 	if findings != nil {
-		t.Errorf("findings = %v, want nil when no bitbucket-pipelines.yml", findings)
+		t.Errorf("findings = %v, want nil when no pipeline YAML", findings)
+	}
+}
+
+func TestPipelineCheckRun_GitLabCommandArguments(t *testing.T) {
+	target := t.TempDir()
+	writeGitLabPipelineStub(t, target)
+	called := false
+	p := &PipelineCheck{lookPath: lookPathPipelineCheck(), execFunc: func(ctx context.Context, name string, args ...string) *exec.Cmd {
+		called = true
+		want := []string{"--pipeline", "gitlab", "--gitlab-path", target, "--output", "json", "--output-file", "-", "--no-chains"}
+		if name != "pipeline_check" || !reflect.DeepEqual(args, want) {
+			t.Errorf("command = %s %q, want pipeline_check %q", name, args, want)
+		}
+		return fakePipelineCheckExecFunc(`{"findings":[]}`, 0)(ctx, name, args...)
+	}}
+	if _, err := p.Run(context.Background(), target); err != nil {
+		t.Fatal(err)
+	}
+	if !called {
+		t.Fatal("scanner was not executed")
+	}
+}
+
+func TestPipelineCheckTargetsFor_BothPreferCI(t *testing.T) {
+	target := t.TempDir()
+	writePipelineCheckStub(t, target)
+	writeGitLabPipelineStub(t, target)
+
+	t.Setenv("BITBUCKET_COMMIT", "abc")
+	os.Unsetenv("GITLAB_CI")
+	os.Unsetenv("CI_SERVER_NAME")
+	got := pipelineCheckTargetsFor(target)
+	if len(got) != 1 || got[0].pipeline != "bitbucket" {
+		t.Fatalf("Bitbucket CI targets = %+v, want bitbucket only", got)
+	}
+
+	os.Unsetenv("BITBUCKET_COMMIT")
+	t.Setenv("GITLAB_CI", "true")
+	got = pipelineCheckTargetsFor(target)
+	if len(got) != 1 || got[0].pipeline != "gitlab" {
+		t.Fatalf("GitLab CI targets = %+v, want gitlab only", got)
+	}
+
+	os.Unsetenv("GITLAB_CI")
+	got = pipelineCheckTargetsFor(target)
+	if len(got) != 2 {
+		t.Fatalf("no CI targets = %+v, want both", got)
 	}
 }
 
@@ -186,7 +241,7 @@ func TestParsePipelineCheckJSON_Malformed(t *testing.T) {
 }
 
 func TestNormalizePipelineCheck_Nil(t *testing.T) {
-	if got := normalizePipelineCheck(nil, "."); got != nil {
+	if got := normalizePipelineCheck(nil, ".", pipelineCheckBitbucketURL); got != nil {
 		t.Errorf("normalizePipelineCheck(nil) = %v, want nil", got)
 	}
 }
@@ -214,7 +269,7 @@ func TestParsePipelineCheckJSON_Empty(t *testing.T) {
 	}
 	findings := normalizePipelineCheck(&pipelineCheckReport{
 		Findings: []pipelineCheckFinding{{CheckID: "BB-001", Passed: true, Title: "ok"}},
-	}, ".")
+	}, ".", pipelineCheckBitbucketURL)
 	if len(findings) != 0 {
 		t.Fatalf("passed findings should be skipped, got %d", len(findings))
 	}
@@ -281,7 +336,7 @@ func TestPipelineCheckRun_CommandArguments(t *testing.T) {
 func TestNormalizePipelineCheck_MixedResultsAndStableIdentity(t *testing.T) {
 	input := pipelineCheckFinding{CheckID: "BB-001", Title: "Unsafe pipeline", Severity: "hIgH", Resource: "/first/bitbucket-pipelines.yml", Description: "description", Recommendation: "fix it"}
 	doc := &pipelineCheckReport{Findings: []pipelineCheckFinding{{Passed: true, CheckID: "BB-PASS"}, input}}
-	got := normalizePipelineCheck(doc, "/first")
+	got := normalizePipelineCheck(doc, "/first", pipelineCheckBitbucketURL)
 	if len(got) != 1 {
 		t.Fatalf("got %d findings, want 1", len(got))
 	}
@@ -292,7 +347,7 @@ func TestNormalizePipelineCheck_MixedResultsAndStableIdentity(t *testing.T) {
 	if f.Description != "description\n\nRecommendation: fix it" {
 		t.Errorf("description = %q", f.Description)
 	}
-	if f.RuleURL != "https://dmartinochoa.github.io/pipeline-check/providers/bitbucket/" {
+	if f.RuleURL != pipelineCheckBitbucketURL {
 		t.Errorf("rule URL = %q", f.RuleURL)
 	}
 	if f.ID == "" || f.ID != f.Fingerprint {
@@ -302,7 +357,7 @@ func TestNormalizePipelineCheck_MixedResultsAndStableIdentity(t *testing.T) {
 	input.Title = "Updated title"
 	input.Description = "updated description"
 	input.Recommendation = ""
-	moved := normalizeOnePipelineCheck(input, "/second")
+	moved := normalizeOnePipelineCheck(input, "/second", pipelineCheckBitbucketURL)
 	if moved.Fingerprint != f.Fingerprint {
 		t.Error("checkout location or wording changed finding identity")
 	}
@@ -310,12 +365,12 @@ func TestNormalizePipelineCheck_MixedResultsAndStableIdentity(t *testing.T) {
 		t.Errorf("description without recommendation = %q", moved.Description)
 	}
 	input.CheckID = "BB-002"
-	if normalizeOnePipelineCheck(input, "/second").Fingerprint == f.Fingerprint {
+	if normalizeOnePipelineCheck(input, "/second", pipelineCheckBitbucketURL).Fingerprint == f.Fingerprint {
 		t.Error("different rules share an identity")
 	}
 	input.CheckID = "BB-001"
 	input.Resource = "/second/nested/bitbucket-pipelines.yml"
-	if normalizeOnePipelineCheck(input, "/second").Fingerprint == f.Fingerprint {
+	if normalizeOnePipelineCheck(input, "/second", pipelineCheckBitbucketURL).Fingerprint == f.Fingerprint {
 		t.Error("different files share an identity")
 	}
 }

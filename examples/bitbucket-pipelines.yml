@@ -9,7 +9,7 @@ pipelines:
       - step:
           name: Muninn Security Scan
           script:
-            - pipe: docker://ghcr.io/skaldlab/muninn:0.5.1
+            - pipe: docker://ghcr.io/skaldlab/muninn:0.6.0
               variables:
                 FAIL_ON: high
                 OUTPUT_FORMATS: sarif,json,comment

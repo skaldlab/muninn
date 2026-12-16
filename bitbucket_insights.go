@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/skaldlab/muninn/internal/normalizer"
@@ -24,6 +25,14 @@ const (
 // isBitbucketCI reports whether the process is running inside Bitbucket Pipelines.
 func isBitbucketCI() bool {
 	return os.Getenv("BITBUCKET_COMMIT") != "" || os.Getenv("BITBUCKET_PIPELINE_UUID") != ""
+}
+
+// isGitLabCI reports whether the process is running inside GitLab CI.
+func isGitLabCI() bool {
+	if os.Getenv("GITLAB_CI") != "" {
+		return true
+	}
+	return strings.EqualFold(os.Getenv("CI_SERVER_NAME"), "GitLab")
 }
 
 // uploadBitbucketInsights creates or updates a Code Insights report for the

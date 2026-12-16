@@ -4,6 +4,25 @@
 
 ### Changed
 
+## [0.6.0] - 2026-12-16
+
+### Added
+
+- GitLab CI support: merge-request note upsert via the Notes API
+  (`GITLAB_TOKEN` or `CI_JOB_TOKEN`), scanner defaults that disable
+  GitHub Actions–oriented scanners and enable `pipeline-check`, example
+  job in `examples/.gitlab-ci.yml`, and e2e coverage with a fake API.
+
+### Changed
+
+- `pipeline-check` scans `.gitlab-ci.yml` with `--pipeline gitlab` (`GL-*`
+  rules) in addition to Bitbucket Pipelines YAML.
+- Scanner bumps: poutine `1.1.7`, trivy `0.77.0`, semgrep `1.189.0`,
+  skillspector `v2.14.0` (hash-locked GitHub source archive).
+- checkov remains pinned at `3.2.531`: `3.2.532+` and `3.3.x`/`3.4.x`
+  reintroduce transitive `ecdsa` (`>=0.19.0,<1.0.0`), currently affected by
+  `PYSEC-2026-1325` / `CVE-2024-23342` with no fixed release yet.
+
 ## [0.5.1] - 2026-11-29
 
 ### Changed

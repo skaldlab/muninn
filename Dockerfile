@@ -29,11 +29,11 @@ ARG GITLEAKS_VERSION=8.30.1
 # renovate: datasource=github-releases depName=rhysd/actionlint
 ARG ACTIONLINT_VERSION=1.7.12
 # renovate: datasource=github-releases depName=boostsecurityio/poutine
-ARG POUTINE_VERSION=1.1.6
+ARG POUTINE_VERSION=1.1.7
 # renovate: datasource=github-releases depName=google/osv-scanner
 ARG OSV_SCANNER_VERSION=2.7.1
 # renovate: datasource=github-releases depName=aquasecurity/trivy
-ARG TRIVY_VERSION=0.76.2
+ARG TRIVY_VERSION=0.77.0
 
 # Target architecture, provided by BuildKit (amd64 | arm64). Declaring the ARG
 # makes the predefined value available; we fall back to uname for plain builds.
@@ -79,8 +79,8 @@ RUN <<'EOF'
 set -eu
 arch="${TARGETARCH:-$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')}"
 case "$arch" in
-  amd64) asset="poutine_Linux_x86_64.tar.gz"; sha="abde716599a65608b023a69ed9316e5f083a7bca48612151c2720835883757ea" ;;
-  arm64) asset="poutine_Linux_arm64.tar.gz";  sha="460c90300c6329106b551c150682d12e457365f6436a6cbbd08fe79eb9a98131" ;;
+  amd64) asset="poutine_Linux_x86_64.tar.gz"; sha="039f7d03cbb51932a7d36b9234e9f07705723a22899fc047602702921ac11757" ;;
+  arm64) asset="poutine_Linux_arm64.tar.gz";  sha="7dbd96a0fc366abde98800c6222198b9496d2eb55bc53fec930e1aee67152586" ;;
   *) echo "unsupported architecture: $arch" >&2; exit 1 ;;
 esac
 curl -fsSL -o /tmp/poutine.tgz "https://github.com/boostsecurityio/poutine/releases/download/v${POUTINE_VERSION}/${asset}"
@@ -111,8 +111,8 @@ RUN <<'EOF'
 set -eu
 arch="${TARGETARCH:-$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')}"
 case "$arch" in
-  amd64) asset="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"; sha="bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf" ;;
-  arm64) asset="trivy_${TRIVY_VERSION}_Linux-ARM64.tar.gz"; sha="ab9d51f86e6a5fb936f605faff6b593ac51bc378fff4d3e8b9d58358b9c367c3" ;;
+  amd64) asset="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"; sha="c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6" ;;
+  arm64) asset="trivy_${TRIVY_VERSION}_Linux-ARM64.tar.gz"; sha="fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595" ;;
   *) echo "unsupported architecture: $arch" >&2; exit 1 ;;
 esac
 curl -fsSL -o /tmp/trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${asset}"

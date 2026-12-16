@@ -192,6 +192,19 @@ func TestApplyBitbucketScannerDefaults_DisablesGitHubScanners(t *testing.T) {
 	}
 }
 
+func TestApplyGitLabScannerDefaults_DisablesGitHubScanners(t *testing.T) {
+	cfg := Defaults()
+	ApplyGitLabScannerDefaults(cfg)
+	for _, name := range []string{"zizmor", "actionlint", "poutine"} {
+		if cfg.Scanners[name].Enabled {
+			t.Errorf("%s should be disabled on GitLab by default", name)
+		}
+	}
+	if !cfg.Scanners["pipeline-check"].Enabled {
+		t.Error("pipeline-check should be enabled on GitLab by default")
+	}
+}
+
 func TestApplyBitbucketScannerDefaults_ExplicitEnabledWins(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "muninn.yml")

@@ -854,9 +854,9 @@ func TestRequirementsScannersLockfile_AllFloorsSatisfied(t *testing.T) {
 const (
 	requirementsSkillSpectorIn      = "requirements-skillspector.in"
 	requirementsSkillSpectorTxt     = "requirements-skillspector.txt"
-	skillSpectorCommit              = "c323ad4c43e3c8f2de051572cc25b2711d11e648"
+	skillSpectorCommit              = "507556b02a3025923859f9e6bc3b539d46ef8c4e"
 	skillSpectorSourceArchiveInLine = "skillspector @ https://github.com/NVIDIA/skillspector/archive/" + skillSpectorCommit + ".tar.gz"
-	skillSpectorSourceArchiveHash   = "sha256:ba6db55083e904cd7d44d8b060977eedca5c6463bdb4b0d68681c10a367f5c7d"
+	skillSpectorSourceArchiveHash   = "sha256:9f71ca25b81d51d9c7cc21ee3cdf43cb385685462247bd71b37b41f7b660e8ff"
 )
 
 func TestRequirementsSkillSpectorIn_PinnedSourceArchive(t *testing.T) {

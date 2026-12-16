@@ -194,7 +194,7 @@ func Defaults() *Config {
 			"zizmor":         enabled,
 			"actionlint":     enabled,
 			"poutine":        enabled,
-			"pipeline-check": {Enabled: false}, // Bitbucket Pipelines YAML; enabled on Bitbucket CI
+			"pipeline-check": {Enabled: false}, // Bitbucket/GitLab CI YAML; enabled on those hosts
 			"trivy":          {Enabled: true, Severity: append([]string(nil), DefaultTrivySeverities...), IgnoreUnfixed: true},
 			"osv-scanner":    enabled,
 			"checkov":        enabled,
@@ -203,21 +203,32 @@ func Defaults() *Config {
 	}
 }
 
-// bitbucketDefaultOff lists scanners that target GitHub Actions workflows and
-// are disabled on Bitbucket Pipelines unless explicitly configured.
-var bitbucketDefaultOff = []string{"zizmor", "actionlint", "poutine"}
+// githubActionsDefaultOff lists scanners that target GitHub Actions workflows
+// and are disabled on Bitbucket/GitLab CI unless explicitly configured.
+var githubActionsDefaultOff = []string{"zizmor", "actionlint", "poutine"}
 
 // ApplyBitbucketScannerDefaults disables GitHub-Actions-oriented scanners and
 // enables pipeline-check when running on Bitbucket, unless muninn.yml listed
 // those scanners under scanners:.
 func ApplyBitbucketScannerDefaults(cfg *Config) {
+	applyNonGitHubCIScannerDefaults(cfg)
+}
+
+// ApplyGitLabScannerDefaults disables GitHub-Actions-oriented scanners and
+// enables pipeline-check when running on GitLab CI, unless muninn.yml listed
+// those scanners under scanners:.
+func ApplyGitLabScannerDefaults(cfg *Config) {
+	applyNonGitHubCIScannerDefaults(cfg)
+}
+
+func applyNonGitHubCIScannerDefaults(cfg *Config) {
 	if cfg == nil {
 		return
 	}
 	if cfg.Scanners == nil {
 		cfg.Scanners = make(map[string]ScannerConfig)
 	}
-	for _, name := range bitbucketDefaultOff {
+	for _, name := range githubActionsDefaultOff {
 		if cfg.ConfiguredScanners[name] {
 			continue
 		}

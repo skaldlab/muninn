@@ -15,6 +15,13 @@ import (
 	"github.com/skaldlab/muninn/internal/normalizer"
 )
 
+const (
+	pipelineCheckBitbucketFile = "bitbucket-pipelines.yml"
+	pipelineCheckGitLabFile    = ".gitlab-ci.yml"
+	pipelineCheckBitbucketURL  = "https://dmartinochoa.github.io/pipeline-check/providers/bitbucket/"
+	pipelineCheckGitLabURL     = "https://dmartinochoa.github.io/pipeline-check/providers/gitlab/"
+)
+
 // pipelineCheckReport mirrors the JSON document from
 // `pipeline_check --output json` (schema_version 1.1).
 type pipelineCheckReport struct {
@@ -40,7 +47,14 @@ type pipelineCheckFinding struct {
 	Passed         bool   `json:"passed"`
 }
 
-// PipelineCheck wraps the pipeline-check Bitbucket Pipelines security scanner.
+// pipelineCheckTarget describes one pipeline-check provider invocation.
+type pipelineCheckTarget struct {
+	pipeline string // bitbucket | gitlab
+	pathFlag string // --bitbucket-path | --gitlab-path
+	ruleURL  string
+}
+
+// PipelineCheck wraps the pipeline-check CI pipeline security scanner.
 // See: https://github.com/dmartinochoa/pipeline-check
 type PipelineCheck struct {
 	execFunc func(ctx context.Context, name string, args ...string) *exec.Cmd
@@ -67,35 +81,91 @@ func (p *PipelineCheck) IsAvailable() bool {
 // Configure implements Scanner. PipelineCheck has no configurable options.
 func (p *PipelineCheck) Configure(_ config.ScannerConfig) {}
 
-// Run implements Scanner. Repos without bitbucket-pipelines.yml are a no-op.
+// Run implements Scanner. Repos without bitbucket-pipelines.yml or
+// .gitlab-ci.yml are a no-op.
 func (p *PipelineCheck) Run(ctx context.Context, target string) ([]normalizer.Finding, error) {
 	if !p.IsAvailable() {
 		return nil, fmt.Errorf("pipeline-check: binary not found on PATH")
 	}
-	pipelineFile := filepath.Join(target, "bitbucket-pipelines.yml")
-	if _, err := os.Stat(pipelineFile); os.IsNotExist(err) {
+	targets := pipelineCheckTargetsFor(target)
+	if len(targets) == 0 {
 		return nil, nil
 	}
-	doc, err := p.execute(ctx, target)
-	if err != nil {
-		return nil, err
-	}
-	if doc.ScanStatus != nil && !doc.ScanStatus.Complete {
-		reason := doc.ScanStatus.Reason
-		if reason == "" {
-			reason = "incomplete scan"
+	var out []normalizer.Finding
+	for _, pt := range targets {
+		doc, err := p.execute(ctx, target, pt)
+		if err != nil {
+			return nil, err
 		}
-		return nil, fmt.Errorf("pipeline-check: scan incomplete: %s", reason)
+		if doc.ScanStatus != nil && !doc.ScanStatus.Complete {
+			reason := doc.ScanStatus.Reason
+			if reason == "" {
+				reason = "incomplete scan"
+			}
+			return nil, fmt.Errorf("pipeline-check: scan incomplete: %s", reason)
+		}
+		out = append(out, normalizePipelineCheck(doc, target, pt.ruleURL)...)
 	}
-	return normalizePipelineCheck(doc, target), nil
+	return out, nil
 }
 
-func (p *PipelineCheck) execute(ctx context.Context, target string) (*pipelineCheckReport, error) {
+// pipelineCheckTargetsFor selects which providers to run for target.
+// When both YAML files exist: prefer Bitbucket on Bitbucket CI, GitLab on
+// GitLab CI; otherwise scan both.
+func pipelineCheckTargetsFor(target string) []pipelineCheckTarget {
+	hasBB := fileExists(filepath.Join(target, pipelineCheckBitbucketFile))
+	hasGL := fileExists(filepath.Join(target, pipelineCheckGitLabFile))
+	switch {
+	case hasBB && hasGL:
+		if isBitbucketCIEnv() {
+			return []pipelineCheckTarget{bitbucketPipelineTarget()}
+		}
+		if isGitLabCIEnv() {
+			return []pipelineCheckTarget{gitlabPipelineTarget()}
+		}
+		return []pipelineCheckTarget{bitbucketPipelineTarget(), gitlabPipelineTarget()}
+	case hasBB:
+		return []pipelineCheckTarget{bitbucketPipelineTarget()}
+	case hasGL:
+		return []pipelineCheckTarget{gitlabPipelineTarget()}
+	default:
+		return nil
+	}
+}
+
+func bitbucketPipelineTarget() pipelineCheckTarget {
+	return pipelineCheckTarget{
+		pipeline: "bitbucket",
+		pathFlag: "--bitbucket-path",
+		ruleURL:  pipelineCheckBitbucketURL,
+	}
+}
+
+func gitlabPipelineTarget() pipelineCheckTarget {
+	return pipelineCheckTarget{
+		pipeline: "gitlab",
+		pathFlag: "--gitlab-path",
+		ruleURL:  pipelineCheckGitLabURL,
+	}
+}
+
+func isBitbucketCIEnv() bool {
+	return os.Getenv("BITBUCKET_COMMIT") != "" || os.Getenv("BITBUCKET_PIPELINE_UUID") != ""
+}
+
+func isGitLabCIEnv() bool {
+	if os.Getenv("GITLAB_CI") != "" {
+		return true
+	}
+	return strings.EqualFold(os.Getenv("CI_SERVER_NAME"), "GitLab")
+}
+
+func (p *PipelineCheck) execute(ctx context.Context, target string, pt pipelineCheckTarget) (*pipelineCheckReport, error) {
 	// --output-file - forces JSON onto stdout even when a project config sets
 	// output_file to a path under the scanned repo.
 	cmd := p.execFunc(ctx, "pipeline_check",
-		"--pipeline", "bitbucket",
-		"--bitbucket-path", target,
+		"--pipeline", pt.pipeline,
+		pt.pathFlag, target,
 		"--output", "json",
 		"--output-file", "-",
 		"--no-chains",
@@ -121,7 +191,7 @@ func parsePipelineCheckJSON(data []byte) (*pipelineCheckReport, error) {
 	return &doc, nil
 }
 
-func normalizePipelineCheck(doc *pipelineCheckReport, target string) []normalizer.Finding {
+func normalizePipelineCheck(doc *pipelineCheckReport, target, ruleURL string) []normalizer.Finding {
 	if doc == nil {
 		return nil
 	}
@@ -130,12 +200,12 @@ func normalizePipelineCheck(doc *pipelineCheckReport, target string) []normalize
 		if f.Passed {
 			continue
 		}
-		out = append(out, normalizeOnePipelineCheck(f, target))
+		out = append(out, normalizeOnePipelineCheck(f, target, ruleURL))
 	}
 	return out
 }
 
-func normalizeOnePipelineCheck(f pipelineCheckFinding, target string) normalizer.Finding {
+func normalizeOnePipelineCheck(f pipelineCheckFinding, target, ruleURL string) normalizer.Finding {
 	file := pipelineCheckRelPath(f.Resource, target)
 	desc := f.Description
 	if f.Recommendation != "" {
@@ -151,7 +221,7 @@ func normalizeOnePipelineCheck(f pipelineCheckFinding, target string) normalizer
 		File:        file,
 		Line:        0,
 		RuleID:      f.CheckID,
-		RuleURL:     "https://dmartinochoa.github.io/pipeline-check/providers/bitbucket/",
+		RuleURL:     ruleURL,
 		Fingerprint: fp,
 	}
 }
@@ -163,7 +233,8 @@ func pipelineCheckRelPath(resource, target string) string {
 			return filepath.ToSlash(rel)
 		}
 	}
-	if base := filepath.Base(resource); base == "bitbucket-pipelines.yml" {
+	base := filepath.Base(resource)
+	if base == pipelineCheckBitbucketFile || base == pipelineCheckGitLabFile {
 		return base
 	}
 	return filepath.ToSlash(resource)

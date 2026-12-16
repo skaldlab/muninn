@@ -237,7 +237,7 @@ func addFakePipelineCheckToPath(t *testing.T, fixture []byte, exitCode int) {
 // writeMuninnConfigHostScannersOff disables unrelated scanners so tests stay
 // fast on developer machines. Platform-defaulted keys (pipeline-check and the
 // GitHub Actions scanners) are omitted so ApplyBitbucketScannerDefaults /
-// run() apply those defaults automatically.
+// ApplyGitLabScannerDefaults / run() apply those defaults automatically.
 func writeMuninnConfigHostScannersOff(t *testing.T, dir string) {
 	t.Helper()
 	content := []byte(`version: 1

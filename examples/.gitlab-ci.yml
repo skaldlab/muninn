@@ -1,0 +1,26 @@
+# Muninn on GitLab CI (merge requests + default branch).
+# Optional: create a project access token with api scope and store it as
+# GITLAB_TOKEN when CI_JOB_TOKEN cannot post merge-request notes.
+stages:
+  - security
+
+muninn:
+  stage: security
+  image:
+    name: ghcr.io/skaldlab/muninn:0.6.0
+    entrypoint: [""]
+  variables:
+    FAIL_ON: high
+    OUTPUT_FORMATS: sarif,json,comment
+    # GITLAB_TOKEN: $GITLAB_TOKEN
+  script:
+    - muninn --target "$CI_PROJECT_DIR"
+  artifacts:
+    when: always
+    paths:
+      - muninn.sarif
+      - muninn.json
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
