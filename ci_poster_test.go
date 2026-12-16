@@ -77,3 +77,13 @@ func TestSelectPRCommentPoster_GitHubWinsOverBitbucket(t *testing.T) {
 		t.Fatalf("got %T, want *githubPRCommentPoster when both set", p)
 	}
 }
+
+func TestSelectPRCommentPoster_BitbucketWinsOverGitLab(t *testing.T) {
+	os.Unsetenv("GITHUB_EVENT_NAME")
+	t.Setenv("BITBUCKET_PR_ID", "1")
+	t.Setenv("CI_MERGE_REQUEST_IID", "2")
+	p := selectPRCommentPoster(http.DefaultClient)
+	if _, ok := p.(*bitbucketPRCommentPoster); !ok {
+		t.Fatalf("got %T, want *bitbucketPRCommentPoster when Bitbucket and GitLab set", p)
+	}
+}

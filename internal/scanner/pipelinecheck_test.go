@@ -388,3 +388,31 @@ func TestPipelineCheckRun_IncompleteScan(t *testing.T) {
 		t.Fatalf("Run() = %v, want incomplete-scan error", err)
 	}
 }
+
+func TestPipelineCheckRun_IncompleteScanEmptyReason(t *testing.T) {
+	target := t.TempDir()
+	writeGitLabPipelineStub(t, target)
+	payload := `{"scan_status":{"complete":false},"findings":[]}`
+	p := &PipelineCheck{
+		execFunc: fakePipelineCheckExecFunc(payload, 0),
+		lookPath: lookPathPipelineCheck(),
+	}
+	_, err := p.Run(context.Background(), target)
+	if err == nil || !strings.Contains(err.Error(), "incomplete scan") {
+		t.Fatalf("Run() = %v, want default incomplete-scan reason", err)
+	}
+}
+
+func TestPipelineCheckTargetsFor_CIServerName(t *testing.T) {
+	target := t.TempDir()
+	writePipelineCheckStub(t, target)
+	writeGitLabPipelineStub(t, target)
+	os.Unsetenv("BITBUCKET_COMMIT")
+	os.Unsetenv("BITBUCKET_PIPELINE_UUID")
+	os.Unsetenv("GITLAB_CI")
+	t.Setenv("CI_SERVER_NAME", "GitLab")
+	got := pipelineCheckTargetsFor(target)
+	if len(got) != 1 || got[0].pipeline != "gitlab" {
+		t.Fatalf("targets = %+v, want gitlab via CI_SERVER_NAME", got)
+	}
+}
